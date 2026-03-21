@@ -47,7 +47,7 @@ services:
       POSTGRES_USER: agentboard
       POSTGRES_PASSWORD: agentboard
     volumes:
-      - ./data/pgdata:/var/lib/postgresql/data
+      - ${HOME}/.agentboard/data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U agentboard"]
       interval: 5s
