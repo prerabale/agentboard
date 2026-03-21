@@ -7,7 +7,7 @@ const SSE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 let eventSource: EventSource | null = null;
 
 export function createSSEConnection() {
-  const es = new EventSource(`${SSE_URL}/api/events`);
+  const es = new EventSource(`${SSE_URL}/events`);
   
   es.addEventListener('agent_status_changed', (e) => {
     const data = JSON.parse(e.data) as { agentId: string; status: Agent['status'] };
