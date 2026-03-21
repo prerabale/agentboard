@@ -20,7 +20,7 @@ cp .env.example .env
 
 ```bash
 docker run -d \
-  --name taskviz-postgres \
+  --name agentboard-postgres \
   -e POSTGRES_DB=taskviz \
   -e POSTGRES_USER=taskviz \
   -e POSTGRES_PASSWORD=taskviz \

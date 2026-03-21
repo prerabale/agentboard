@@ -23,7 +23,7 @@ cd task-viz
 ```bash
 # 启动 Postgres 容器
 docker run -d \
-  --name taskviz-postgres \
+  --name agentboard-postgres \
   -e POSTGRES_DB=taskviz \
   -e POSTGRES_USER=taskviz \
   -e POSTGRES_PASSWORD=taskviz \
@@ -31,7 +31,7 @@ docker run -d \
   postgres:16-alpine
 
 # 等待启动完成
-docker exec taskviz-postgres pg_isready -U taskviz
+docker exec agentboard-postgres pg_isready -U taskviz
 ```
 
 ### 1.3 安装依赖

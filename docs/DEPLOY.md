@@ -57,10 +57,10 @@ volumes:
 
 ```bash
 # 导出
-docker exec taskviz-db pg_dump -U taskviz taskviz > backup_$(date +%Y%m%d).sql
+docker exec agentboard-db pg_dump -U taskviz taskviz > backup_$(date +%Y%m%d).sql
 
 # 导入
-cat backup_xxx.sql | docker exec -i taskviz-db psql -U taskviz taskviz
+cat backup_xxx.sql | docker exec -i agentboard-db psql -U taskviz taskviz
 ```
 
 ---
@@ -171,7 +171,7 @@ npm install --production
 npm run build
 
 # 使用 PM2 启动
-pm2 start dist/index.js --name taskviz-backend
+pm2 start dist/index.js --name agentboard-backend
 
 # 开机自启
 pm2 save
@@ -237,7 +237,7 @@ nginx -t && nginx -s reload
 
 ## OpenClaw 集成配置
 
-TaskViz 的任务派发功能依赖 OpenClaw CLI。
+AgentBoard 的任务派发功能依赖 OpenClaw CLI。
 
 ### 1. 安装 OpenClaw
 
@@ -245,7 +245,7 @@ TaskViz 的任务派发功能依赖 OpenClaw CLI。
 
 ### 2. 配置 Agent
 
-将 OpenClaw 的 Agent 注册到 TaskViz：
+将 OpenClaw 的 Agent 注册到 AgentBoard：
 
 ```bash
 curl -X POST http://localhost:3001/api/agents \
@@ -295,7 +295,7 @@ cd /opt/task-viz/apps/backend
 git pull
 npm install --production
 npm run build
-pm2 restart taskviz-backend
+pm2 restart agentboard-backend
 
 # 前端
 cd /opt/task-viz/apps/frontend
@@ -327,7 +327,7 @@ docker stats
 
 ```bash
 # 查看 PM2 日志
-pm2 logs taskviz-backend
+pm2 logs agentboard-backend
 
 # 查看 PM2 状态
 pm2 status
@@ -355,7 +355,7 @@ docker compose up -d
 
 ```bash
 # 导入备份
-cat backup_xxx.sql | docker exec -i taskviz-db psql -U taskviz taskviz
+cat backup_xxx.sql | docker exec -i agentboard-db psql -U taskviz taskviz
 # 或（非 Docker）
 psql -U taskviz taskviz -f backup_xxx.sql
 ```

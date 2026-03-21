@@ -1,6 +1,6 @@
 # 安装文档
 
-本文档详细介绍 TaskViz 的安装步骤，涵盖 Docker 部署和手动部署两种方式。
+本文档详细介绍 AgentBoard 的安装步骤，涵盖 Docker 部署和手动部署两种方式。
 
 ---
 
@@ -39,10 +39,10 @@ docker compose ps
 
 ```
 NAME                STATUS
-taskviz-backend     Up
-taskviz-db          Up (healthy)
-taskviz-frontend    Up
-taskviz-nginx       Up
+agentboard-backend     Up
+agentboard-db          Up (healthy)
+agentboard-frontend    Up
+agentboard-nginx       Up
 ```
 
 ### 健康检查
@@ -66,7 +66,7 @@ cd task-viz
 ```bash
 # 使用 Docker 启动 PostgreSQL（不依赖项目 docker-compose）
 docker run -d \
-  --name taskviz-db \
+  --name agentboard-db \
   -e POSTGRES_DB=taskviz \
   -e POSTGRES_USER=taskviz \
   -e POSTGRES_PASSWORD=taskviz \
@@ -78,7 +78,7 @@ docker run -d \
 等待数据库就绪：
 
 ```bash
-docker exec taskviz-db pg_isready -U taskviz
+docker exec agentboard-db pg_isready -U taskviz
 ```
 
 ### 3. 初始化数据库 Schema
@@ -149,7 +149,7 @@ nginx -s reload
 
 ## 初始化 Agent 数据
 
-TaskViz 启动后不会自动注册 Agent。需要通过 API 手动注册（或通过 OpenClaw 自动注册流程）：
+AgentBoard 启动后不会自动注册 Agent。需要通过 API 手动注册（或通过 OpenClaw 自动注册流程）：
 
 ```bash
 curl -X POST http://localhost:3001/api/agents \
