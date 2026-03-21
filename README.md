@@ -15,6 +15,14 @@
 
 ---
 
+## ⚠️ 重要说明
+
+- **针对 OpenClaw**：本项目专为 [OpenClaw](https://github.com/openclaw/openclaw) 设计，需要配合 OpenClaw Gateway 使用
+- **本地运行**：由于直接读取 OpenClaw 的 Session 文件，不支持远程部署
+- **依赖 OpenClaw CLI**：后端通过 `openclaw` 命令行工具实现任务派发和 Agent 状态查询
+
+---
+
 ## ✨ 核心功能
 
 | 功能 | 说明 |
