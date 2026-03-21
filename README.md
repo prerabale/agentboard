@@ -107,10 +107,19 @@ docker compose logs -f
 
 启动后访问 **http://localhost** 即可使用。
 
-### 目录挂载说明
+### ⚠️ 重要：OpenClaw 目录挂载
 
-- `~/.openclaw` 目录以**只读**模式挂载到 backend 容器内，供 Agent Session 文件读取和任务派发使用。
-- 如需修改路径，可设置环境变量 `OPENCLAW_DIR`。
+**必须配置**：后端容器需要读取本机的 OpenClaw 实例目录才能获取 Agent 会话信息。
+
+在 `docker-compose.yml` 中找到以下配置，**将 `/Users/clawd/.openclaw` 改为你本机 OpenClaw 的实际安装路径**：
+
+```yaml
+backend:
+  volumes:
+    - /你的/openclaw/路径:/root/.openclaw:ro   # 改为你的 OpenClaw 实例目录
+```
+
+如果路径不正确，Agent 状态监控和会话时间线功能将无法使用。
 
 ---
 
