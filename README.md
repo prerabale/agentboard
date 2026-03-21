@@ -15,6 +15,12 @@
 
 ---
 
+## ⚠️ 测试版声明
+
+> **当前版本为测试版（v0.x），不建议在生产环境中使用。** 功能和 API 可能在后续版本中发生变化。
+
+---
+
 ## ⚠️ 重要说明
 
 - **针对 OpenClaw**：本项目专为 [OpenClaw](https://github.com/openclaw/openclaw) 设计，需要配合 OpenClaw Gateway 使用
