@@ -1,29 +1,35 @@
 services:
   nginx:
     image: nginx:alpine
+    env_file:
+      - .env
+    environment:
+      - PORT=${EXTERNAL_PORT:-3000}
     ports:
-      - "80:80"
+      - "${EXTERNAL_PORT:-3000}:${EXTERNAL_PORT:-3000}"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/nginx.conf.template:/etc/nginx/conf.d/nginx.conf.template:ro
+      - ./nginx/docker-entrypoint.sh:/docker-entrypoint.sh:ro
     depends_on:
       - frontend
       - backend
     networks:
-      - taskviz
+      - agentboard
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
 
   frontend:
     build:
       context: ./apps/frontend
       dockerfile: Dockerfile
     networks:
-      - taskviz
+      - agentboard
 
   backend:
     build:
       context: ./apps/backend
       dockerfile: Dockerfile
     environment:
-      DATABASE_URL: postgres://taskviz:taskviz@db:5432/taskviz
+      DATABASE_URL: postgres://agentboard:agentboard@db:5432/agentboard
       NODE_ENV: production
       PORT: "3001"
     volumes:
@@ -32,26 +38,26 @@ services:
       db:
         condition: service_healthy
     networks:
-      - taskviz
+      - agentboard
 
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: taskviz
-      POSTGRES_USER: taskviz
-      POSTGRES_PASSWORD: taskviz
+      POSTGRES_DB: agentboard
+      POSTGRES_USER: agentboard
+      POSTGRES_PASSWORD: agentboard
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U taskviz"]
+      test: ["CMD-SHELL", "pg_isready -U agentboard"]
       interval: 5s
       timeout: 5s
       retries: 5
     networks:
-      - taskviz
+      - agentboard
 
 networks:
-  taskviz:
+  agentboard:
     driver: bridge
 
 volumes:
