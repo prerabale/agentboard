@@ -111,7 +111,7 @@ docker compose up -d
 docker compose logs -f
 ```
 
-启动后访问 **http://localhost** 即可使用。
+启动后访问 **http://localhost:3000** 即可使用。
 
 ### ⚠️ 重要：OpenClaw 目录挂载
 
