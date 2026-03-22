@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS projects (
   description TEXT,
   status      VARCHAR(20) NOT NULL DEFAULT 'active'
                 CHECK (status IN ('active', 'archived')),
-  owner_id    UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  owner_id    UUID REFERENCES users(id) ON DELETE RESTRICT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

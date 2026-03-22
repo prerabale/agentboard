@@ -26,10 +26,19 @@ export interface Task {
   agentId: string;
   agentWorkStatus: 'not_started' | 'dispatching' | 'in_progress' | 'completed' | 'exception';
   reqId: string;
-  column?: string; // 用于看板列
+  column?: string; // 前端看板列 id（todo/in_progress/done）
 }
 
 // Agent
+export interface AgentSession {
+  sessionId: string;
+  key?: string;
+  label?: string;
+  ageMs: number;
+  totalTokens: number;
+  updatedAt: string;
+}
+
 export interface Agent {
   id: string;
   name: string;
@@ -37,6 +46,8 @@ export interface Agent {
   avatar: string;
   color: string;
   status: 'busy' | 'idle' | 'subagent' | 'offline';
+  sessions: AgentSession[];
+  currentTask?: string;
 }
 
 // Turn（Agent 执行过程）

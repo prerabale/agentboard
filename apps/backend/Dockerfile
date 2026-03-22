@@ -13,7 +13,7 @@ WORKDIR /app
 # 这样改源码不需重新 npm install
 # ----------------------------------------
 COPY package*.json ./
-RUN npm ci
+RUN npm install --legacy-peer-deps
 
 # 复制所有源码
 COPY . .
@@ -39,7 +39,7 @@ COPY --from=builder /app/src/db/schema.sql ./dist/db/schema.sql
 # 生产依赖（只装运行时需要的包，不含 devDependencies）
 # ----------------------------------------
 COPY package*.json ./
-RUN npm ci --production
+RUN npm install --production --legacy-peer-deps
 
 # ----------------------------------------
 # 端口声明（可被 docker-compose PORT 覆盖）

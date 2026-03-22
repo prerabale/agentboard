@@ -7,6 +7,8 @@ import ProjectList from './pages/ProjectList';
 import ProjectDetail from './pages/ProjectDetail';
 import AgentMonitor from './pages/AgentMonitor';
 import AgentSessionDetail from './pages/AgentSessionDetail';
+import Dashboard from './pages/Dashboard';
+import PWAInstallPrompt from './components/PWAInstallPrompt';
 import { createSSEConnection } from './services/sse';
 import './App.css';
 
@@ -26,12 +28,7 @@ export const useIsMobile = () => {
   return isMobile;
 };
 
-const Home: React.FC = () => (
-  <div style={{ textAlign: 'center', padding: '50px 0' }}>
-    <h1>🦐 可视化任务管理系统</h1>
-    <p>管理你的项目和 Agent 任务</p>
-  </div>
-);
+const Home: React.FC = () => <Dashboard />;
 
 const App: React.FC = () => {
   const isMobile = useIsMobile();
@@ -50,10 +47,10 @@ const App: React.FC = () => {
       <Layout style={{ minHeight: '100vh' }}>
         <Sidebar isMobile={isMobile} />
         <Layout>
-          <Header style={{ background: '#fff', padding: '0 24px', marginLeft: isMobile ? 0 : 200 }}>
+          <Header style={{ background: '#fff', padding: '0 24px' }}>
             <BreadcrumbNav />
           </Header>
-          <Content style={{ padding: isMobile ? 16 : 24, marginLeft: isMobile ? 0 : 200 }}>
+          <Content style={{ padding: isMobile ? 16 : 24 }}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/projects" element={<ProjectList isMobile={isMobile} />} />
@@ -63,6 +60,9 @@ const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Content>
+
+        {/* PWA 安装提示 */}
+        <PWAInstallPrompt />
         </Layout>
       </Layout>
     </BrowserRouter>

@@ -1,6 +1,6 @@
-import { execSync } from 'child_process';
 import pool from '../db/pool';
 import { SSEEmitter } from './sseEmitter';
+import { GatewayService } from './GatewayService';
 
 interface DispatchOptions {
   taskId: string;
@@ -23,22 +23,22 @@ export async function dispatchTask(options: DispatchOptions): Promise<{ sessionI
   const taskAgentId = taskAgentResult.rows[0].id;
 
   // 2. Build prompt from task context
-  const taskPrompt = prompt || await buildTaskPrompt(taskId);
+  const taskPrompt = prompt || (await buildTaskPrompt(taskId));
 
   let sessionId = '';
 
   try {
-    // 3. Try to spawn via openclaw CLI
-    const openclawDir = process.env.OPENCLAW_DIR || process.env.HOME;
-    const raw = execSync(
-      `openclaw sessions spawn --agent ${agentId} --prompt "${taskPrompt.replace(/"/g, '\\"')}" --json`,
-      { encoding: 'utf-8', cwd: openclawDir, timeout: 30000 }
-    );
-    const result = JSON.parse(raw || '{}');
-    sessionId = result.sessionId || result.session_id || result.id || '';
+    // 3. Spawn session via Gateway WebSocket (2.0 way)
+    if (GatewayService.isConnected()) {
+      const result = await GatewayService.spawnSession(agentId, taskPrompt, `task:${taskId}`);
+      if (result) {
+        sessionId = result.sessionId;
+      }
+    } else {
+      console.warn('[Dispatcher] Gateway not connected, skipping spawn');
+    }
   } catch (e: any) {
-    // Fallback: just mark as dispatched, session will be tracked when agent picks it up
-    console.warn('[Dispatcher] sessions spawn failed, waiting for agent to pick up:', e.message);
+    console.warn('[Dispatcher] sessions.spawn failed, waiting for agent to pick up:', e.message);
   }
 
   // 4. Update session ID if we got one
@@ -55,7 +55,7 @@ export async function dispatchTask(options: DispatchOptions): Promise<{ sessionI
       [agentId, sessionId]
     );
 
-    // 5. Start polling for session completion
+    // 5. Start polling for session completion via GatewayService
     pollSessionUntilEnd(sessionId, agentId, taskId, taskAgentId);
   }
 
@@ -88,21 +88,27 @@ async function buildTaskPrompt(taskId: string): Promise<string> {
   ].filter(Boolean).join('\n');
 }
 
-async function pollSessionUntilEnd(sessionId: string, agentId: string, taskId: string, taskAgentId: string): Promise<void> {
-  const check = async () => {
-    try {
-      const openclawDir = process.env.OPENCLAW_DIR || process.env.HOME;
-      const raw = execSync(
-        `openclaw sessions --json --agent ${agentId}`,
-        { encoding: 'utf-8', cwd: openclawDir, timeout: 10000 }
-      );
-
-      const sessions = JSON.parse(raw || '{}');
-      const entries = Array.isArray(sessions) ? sessions : Object.values(sessions).flat();
-      const current = (entries as any[]).find((s: any) => s.sessionId === sessionId || s.id === sessionId);
-
-      if (!current || current.status === 'ended') {
-        const finalStatus = current?.error ? 'exception' : 'completed';
+async function pollSessionUntilEnd(
+  sessionId: string,
+  agentId: string,
+  taskId: string,
+  taskAgentId: string
+): Promise<void> {
+  // Use GatewayService session polling (no more execSync)
+  GatewayService.startSessionPolling(
+    sessionId,
+    agentId,
+    {
+      onStatusChange: async (status: string) => {
+        if (status === 'in_progress') {
+          await pool.query(
+            `UPDATE task_agents SET work_status = 'in_progress', started_at = COALESCE(started_at, NOW())
+             WHERE id = $1 AND work_status = 'dispatching'`,
+            [taskAgentId]
+          );
+        }
+      },
+      onComplete: async (finalStatus: 'completed' | 'exception') => {
         await pool.query(
           `UPDATE task_agents SET work_status = $1, completed_at = NOW() WHERE id = $2`,
           [finalStatus, taskAgentId]
@@ -114,22 +120,11 @@ async function pollSessionUntilEnd(sessionId: string, agentId: string, taskId: s
 
         SSEEmitter.emit('task_agent_status', { taskId, agentId, workStatus: finalStatus });
         SSEEmitter.emit('dispatch_result', { taskId, agentId, sessionId, workStatus: finalStatus });
-        return; // Stop polling
-      }
-
-      // Update status to in_progress
-      await pool.query(
-        `UPDATE task_agents SET work_status = 'in_progress', started_at = COALESCE(started_at, NOW()) WHERE id = $1 AND work_status = 'dispatching'`,
-        [taskAgentId]
-      );
-
-      // Continue polling every 10s
-      setTimeout(check, 10000);
-    } catch {
-      // If we can't read sessions, assume it's still running
-      setTimeout(check, 10000);
-    }
-  };
-
-  setTimeout(check, 5000); // First check after 5s
+      },
+      onError: (err: Error) => {
+        console.warn(`[Dispatcher] Session poll error for ${sessionId}:`, err.message);
+      },
+    },
+    10000 // poll every 10s
+  );
 }

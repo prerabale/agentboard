@@ -53,8 +53,18 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   
   createTask: async (data) => {
     try {
-      const newTask = await taskApi.create(data);
-      const tasks = [...get().tasks, newTask];
+      // 将 column（前端看板列 id）映射为 columnId（API 字段）
+      const apiData = {
+        ...data,
+        columnId: (data as any).columnId ?? data.column ?? undefined,
+      };
+      const newTask = await taskApi.create(apiData);
+      // 回填 column 字段用于前端看板展示
+      const taskWithColumn: Task = {
+        ...newTask,
+        column: (data as any).column ?? data.columnId ?? 'todo',
+      };
+      const tasks = [...get().tasks, taskWithColumn];
       set({ tasks, columns: buildColumns(tasks) });
     } catch (error: any) {
       console.error('Failed to create task:', error);

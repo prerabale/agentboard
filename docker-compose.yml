@@ -33,8 +33,22 @@ services:
       DATABASE_URL: postgres://agentboard:agentboard@db:5432/agentboard
       NODE_ENV: production
       PORT: "3001"
+      # OpenClaw Gateway 配置
+      # macOS Docker Desktop：确保宿主机防火墙允许 Docker 访问 16789
+      # 或使用 Tailscale：双方加入同一 tailnet，用 Tailscale IP 访问
+      # 部署时通过环境变量覆盖：
+      #   OPENCLAW_GATEWAY_URL=ws://<Mac的LAN_IP>:16789
+      #   OPENCLAW_GATEWAY_TOKEN=<token>
+      OPENCLAW_GATEWAY_URL: ${OPENCLAW_GATEWAY_URL:-ws://192.168.3.168:16789}
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
+      # 手动配对方案必需：指定 openclaw 工作目录，使 identity 生成到持久化路径
+      OPENCLAW_DIR: /root/.openclaw
     volumes:
-      - /Users/clawd/.openclaw:/root/.openclaw:ro
+      # 手动配对方案：将 identity 目录持久化，设备身份文件在容器重启后不丢失
+      # 容器启动时会自动生成 /root/.openclaw/identity/device.json 并发起配对请求
+      - ~/.openclaw/identity:/root/.openclaw/identity
+      # sessions.json 等运行时文件：直接挂载宿主机 openclaw 根目录
+      - ~/.openclaw:/root/.openclaw
     depends_on:
       db:
         condition: service_healthy
@@ -60,3 +74,6 @@ services:
 networks:
   agentboard:
     driver: bridge
+
+volumes:
+  openclaw_data:

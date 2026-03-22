@@ -1,6 +1,13 @@
-import { execSync } from 'child_process';
+/**
+ * openclaw.ts — AgentPoller (Gateway WebSocket version)
+ *
+ * Polls Gateway for agent sessions and emits SSE events.
+ * Replaces execSync-based openclaw sessions --all-agents --json
+ */
+
 import pool from '../db/pool';
 import { SSEEmitter } from './sseEmitter';
+import { GatewayService } from './GatewayService';
 
 const POLL_INTERVAL_MS = 30000; // 30 seconds
 
@@ -16,57 +23,64 @@ interface SessionInfo {
 const previousStatuses = new Map<string, string>();
 
 export function startAgentPoller(): void {
-  console.log(`⏰ Agent poller started (interval: ${POLL_INTERVAL_MS / 1000}s)`);
+  console.log(`[AgentPoller] Started (interval: ${POLL_INTERVAL_MS / 1000}s, Gateway mode)`);
 
-  // Run immediately once
-  pollAgentSessions().catch(err => console.error('[AgentPoller] poll error:', err));
+  // Connect to Gateway first
+  GatewayService.connect()
+    .then(() => {
+      console.log('[AgentPoller] Gateway connected');
+      // Run immediately once
+      pollAgentSessions().catch((err) => console.error('[AgentPoller] poll error:', err));
 
-  setInterval(() => {
-    pollAgentSessions().catch(err => console.error('[AgentPoller] poll error:', err));
-  }, POLL_INTERVAL_MS);
+      setInterval(() => {
+        pollAgentSessions().catch((err) => console.error('[AgentPoller] poll error:', err));
+      }, POLL_INTERVAL_MS);
+    })
+    .catch((err) => {
+      console.error('[AgentPoller] Failed to connect to Gateway:', err.message);
+      console.warn('[AgentPoller] Will retry connection automatically');
+      // Still start the interval to retry connection
+      setInterval(() => {
+        if (GatewayService.isConnected()) {
+          pollAgentSessions().catch((err) => console.error('[AgentPoller] poll error:', err));
+        } else {
+          GatewayService.connect().catch(() => {
+            // connection failed, will retry next interval
+          });
+        }
+      }, POLL_INTERVAL_MS);
+    });
 }
 
 async function pollAgentSessions(): Promise<void> {
-  try {
-    const openclawDir = process.env.OPENCLAW_DIR || process.env.HOME;
-    let sessionsData: any = {};
+  if (!GatewayService.isConnected()) {
+    return;
+  }
 
-    try {
-      const raw = execSync('openclaw sessions --all-agents --json', {
-        encoding: 'utf-8',
-        cwd: openclawDir,
-        timeout: 10000,
-      });
-      sessionsData = JSON.parse(raw || '{}');
-    } catch (e: any) {
-      // If command fails, try alternative
-      console.warn('[AgentPoller] openclaw sessions --all-agents --json failed, trying alternative...');
-      try {
-        const rawAlt = execSync('openclaw sessions --json', {
-          encoding: 'utf-8',
-          cwd: openclawDir,
-          timeout: 10000,
-        });
-        sessionsData = JSON.parse(rawAlt || '{}');
-      } catch {
-        // No active sessions or command not available
-      }
+  try {
+    // Use Gateway WebSocket API instead of execSync
+    const sessions = await GatewayService.listSessions();
+
+    if (!sessions || sessions.length === 0) {
+      // No active sessions — all agents might be offline
+      return;
     }
 
-    const byAgent = sessionsData?.sessions?.byAgent || sessionsData?.sessions || {};
-    const entries = Array.isArray(byAgent) ? byAgent : Object.entries(byAgent);
+    // Group by agent
+    const byAgent = new Map<string, any[]>();
+    for (const session of sessions) {
+      const agId = session.agentId;
+      if (!byAgent.has(agId)) byAgent.set(agId, []);
+      byAgent.get(agId)!.push(session);
+    }
 
-    for (const [agentId, info] of entries as [string, any][]) {
-      const sessions = info?.recent || info?.sessions || [];
-      const latest = sessions[0];
+    for (const [agentId, agentSessions] of byAgent.entries()) {
+      const latest = agentSessions[0];
 
-      if (!latest) continue;
-
-      const ageMs = latest.ageMs || latest.age_ms || 0;
-      const totalTokens = latest.totalTokens || latest.total_tokens || 0;
-      const updatedAt = latest.updatedAt || latest.updated_at ? new Date(latest.updatedAt || latest.updated_at) : new Date();
-      const sessionId = latest.sessionId || latest.id || '';
-      const status = latest.status === 'ended' ? 'ended' : 'active';
+      const ageMs = latest?.ageMs || 0;
+      const totalTokens = latest?.totalTokens || 0;
+      const updatedAt = latest?.updatedAt ? new Date(latest.updatedAt) : new Date();
+      const sessionId = latest?.sessionId || '';
 
       // Upsert into agent_sessions
       try {
@@ -75,7 +89,7 @@ async function pollAgentSessions(): Promise<void> {
            VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (session_id) DO UPDATE SET
              status = $3, age_ms = $4, total_tokens = $5, updated_at = $6`,
-          [agentId, sessionId, status, ageMs, totalTokens, updatedAt]
+          [agentId, sessionId, latest.status, ageMs, totalTokens, updatedAt]
         );
       } catch (e: any) {
         console.warn(`[AgentPoller] Failed to upsert session for ${agentId}:`, e.message);
@@ -90,7 +104,15 @@ async function pollAgentSessions(): Promise<void> {
         SSEEmitter.emit('agent_status', {
           agentId,
           status: inferredStatus,
-          sessionCount: sessions.length,
+          sessionCount: agentSessions.length,
+          sessionId,
+        });
+        // Emit new format: agent:status
+        SSEEmitter.emit('agent:status', {
+          agentId,
+          status: inferredStatus,
+          emoji: inferEmoji(inferredStatus),
+          sessionCount: agentSessions.length,
           sessionId,
         });
       }
@@ -100,14 +122,29 @@ async function pollAgentSessions(): Promise<void> {
   }
 }
 
-function inferAgentStatus(ageMs: number, totalTokens: number, updatedAt: Date, session: any): string {
+function inferAgentStatus(
+  ageMs: number,
+  totalTokens: number,
+  updatedAt: Date,
+  session: any
+): string {
   const ageMin = ageMs / 60000;
   const now = Date.now();
   const ageMsFromNow = now - updatedAt.getTime();
 
-  if (session?.kind === 'subagent' && ageMin < 5) return 'online-subagent';
-  if (ageMin < 5 && totalTokens > 0) return 'online-busy';
-  if (ageMin < 30 && totalTokens > 0) return 'online-idle';
-  if (ageMsFromNow < 5 * 60 * 1000) return 'online-idle';
+  if (session?.kind === 'subagent' && ageMin < 5) return 'subagent';
+  if (ageMin < 5 && totalTokens > 0) return 'busy';
+  if (ageMin < 30 && totalTokens > 0) return 'idle';
+  if (ageMsFromNow < 5 * 60 * 1000) return 'idle';
   return 'offline';
+}
+
+function inferEmoji(status: string): string {
+  switch (status) {
+    case 'available': return '🟢';
+    case 'idle': return '🟡';
+    case 'busy': return '🔵';
+    case 'subagent': return '🔵';
+    default: return '⚪';
+  }
 }

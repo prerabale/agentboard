@@ -23,6 +23,12 @@ router.get('/', (req: Request, res: Response) => {
   SSEEmitter.on('task_agent_status', (data) => sendEvent('task_agent_status', data));
   SSEEmitter.on('notification', (data) => sendEvent('notification', data));
 
+  // New Dashboard SSE events
+  SSEEmitter.on('agent:status', (data) => sendEvent('agent:status', data));
+  SSEEmitter.on('session:new', (data) => sendEvent('session:new', data));
+  SSEEmitter.on('session:ended', (data) => sendEvent('session:ended', data));
+  SSEEmitter.on('gateway_event', (data) => sendEvent('gateway_event', data));
+
   // Heartbeat every 30s
   const heartbeat = setInterval(() => {
     res.write(`event: heartbeat\ndata: ${JSON.stringify({ ts: new Date().toISOString() })}\n\n`);

@@ -1,37 +1,15 @@
 # ============================================================
-# Stage 1: Build Stage
-# 作用：拉取依赖、构建 Vite 静态站点
-# ============================================================
-FROM node:22-alpine AS builder
-
-WORKDIR /app
-
-# ----------------------------------------
-# 先复制 package.json，安装依赖
-# 利用 Docker 缓存，改源码不改 package.json 时跳过此步
-# ----------------------------------------
-COPY package*.json ./
-RUN npm ci
-
-# 复制所有源码（包含 tsconfig、vite.config 等）
-COPY . .
-
-# ----------------------------------------
-# 构建生产静态文件
-# 输出到 dist/（见 vite.config.ts 的 outDir）
-# ----------------------------------------
-RUN npm run build
-
-# ============================================================
-# Stage 2: Production Stage
-# 作用：使用 Nginx 托管静态文件（dist/）
+# Production Stage
+# 前端已在宿主机构建完成（npm run build），这里只做 Nginx 托管
 # ============================================================
 FROM nginx:alpine
 
 # ----------------------------------------
-# 从 builder 阶段复制编译产物 → Nginx 默认静态目录
+# 直接从构建上下文复制预编译产物
+# 构建命令（宿主机执行）：
+#   cd apps/frontend && npm install && npm run build
 # ----------------------------------------
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY dist/ /usr/share/nginx/html/
 
 # ----------------------------------------
 # 复制自定义 Nginx 配置（覆盖 default.conf）

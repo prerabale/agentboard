@@ -8,6 +8,7 @@ import requirementsRouter from './routes/requirements';
 import tasksRouter from './routes/tasks';
 import agentsRouter from './routes/agents';
 import eventsRouter from './routes/events';
+import dashboardRouter from './routes/dashboard';
 import { startAgentWatcher } from './services/watcher';
 import { startAgentPoller } from './services/openclaw';
 
@@ -28,6 +29,7 @@ app.use('/api/requirements', requirementsRouter);
 app.use('/api/tasks', tasksRouter);
 app.use('/api/agents', agentsRouter);
 app.use('/api/events', eventsRouter);
+app.use('/api/dashboard', dashboardRouter);
 
 // Error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

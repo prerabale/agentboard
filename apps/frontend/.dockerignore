@@ -1,0 +1,6 @@
+# Don't exclude node_modules - we need it for Docker builds
+# node_modules
+
+.git
+.gitignore
+*.log

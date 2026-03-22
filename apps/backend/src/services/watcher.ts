@@ -3,6 +3,9 @@ import * as path from 'path';
 import * as readline from 'readline';
 import { SSEEmitter } from './sseEmitter';
 
+// Track known sessions to detect session:new vs session:ended
+const knownSessions = new Set<string>(); // key = `${agentId}:${sessionId}`
+
 interface WatchedSession {
   agentId: string;
   sessionId: string;
@@ -11,7 +14,7 @@ interface WatchedSession {
 
 const watchedSessions = new Map<string, WatchedSession>(); // key = `${agentId}:${sessionId}`
 
-const openclawDir: string = (process.env.OPENCLAW_DIR || process.env.HOME || '/Users/clawd/.openclaw') as string;
+const openclawDir: string = (process.env.OPENCLAW_DIR || (process.env.HOME ? require('path').join(process.env.HOME, '.openclaw') : '/Users/clawd/.openclaw')) as string;
 
 export function startAgentWatcher(): void {
   console.log(`👁️  Agent session watcher started (dir: ${openclawDir})`);
@@ -38,6 +41,7 @@ function watchAllAgents(): void {
       const key = `${agentId}:${sessionId}`;
 
       watchedSessions.set(key, { agentId, sessionId, lastSize: stat.size });
+      knownSessions.add(key); // Mark as pre-existing
       watchSession(agentId, sessionId, filePath);
     }
   }
@@ -67,6 +71,12 @@ function watchAllAgents(): void {
           const stat = fs.statSync(filePath);
           watchedSessions.set(key, { agentId, sessionId, lastSize: stat.size });
           watchSession(agentId, sessionId, filePath);
+
+          // Emit session:new for previously unknown sessions
+          if (!knownSessions.has(key)) {
+            knownSessions.add(key);
+            SSEEmitter.emit('session:new', { agentId, sessionId, sessionKey: key });
+          }
         }
       }
     });
@@ -85,6 +95,7 @@ function watchNewSessions(agentId: string, sessionsDir: string): void {
     if (!watchedSessions.has(key)) {
       const stat = fs.statSync(filePath);
       watchedSessions.set(key, { agentId, sessionId, lastSize: stat.size });
+      knownSessions.add(key);
       watchSession(agentId, sessionId, filePath);
     }
   }
@@ -114,9 +125,13 @@ function watchSession(agentId: string, sessionId: string, filePath: string): voi
       const key = `${agentId}:${sessionId}`;
       watchedSessions.set(key, { agentId, sessionId, lastSize });
     } else if (curr.size < lastSize) {
-      // File was truncated (new session)
-      lastSize = 0;
+      // File was truncated (session reset/deleted/ended)
       const key = `${agentId}:${sessionId}`;
+      if (knownSessions.has(key)) {
+        knownSessions.delete(key);
+        SSEEmitter.emit('session:ended', { agentId, sessionId, sessionKey: key });
+      }
+      lastSize = 0;
       watchedSessions.set(key, { agentId, sessionId, lastSize: 0 });
     }
   });

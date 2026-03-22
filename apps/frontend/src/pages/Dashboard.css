@@ -1,0 +1,171 @@
+/* Dashboard Page — Data dashboard visual style */
+
+.dashboard-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  margin: -24px;
+  padding: 20px 24px 40px;
+  border-radius: 0;
+}
+
+/* Page header */
+.dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Section title */
+.agent-grid-section {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Metric cards (dark glass style) ─────────────────────────────────── */
+
+.metric-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(51, 65, 85, 0.8) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  color: #fff;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Top Agents card ───────────────────────────────────────────────────── */
+
+.top-agents-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(51, 65, 85, 0.8) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  height: 100%;
+}
+
+/* ── System Health card ────────────────────────────────────────────────── */
+
+.health-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(51, 65, 85, 0.8) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  height: 100%;
+}
+
+/* ── Agent cards ─────────────────────────────────────────────────────── */
+
+.agent-dash-card {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.agent-dash-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.agent-card-available {
+  border-top: 3px solid #22c55e;
+}
+.agent-card-idle {
+  border-top: 3px solid #eab308;
+}
+.agent-card-busy {
+  border-top: 3px solid #3b82f6;
+}
+.agent-card-offline {
+  border-top: 3px solid #94a3b8;
+  opacity: 0.7;
+}
+
+/* Ant Card override for dark bg */
+.agent-dash-card .ant-card-body {
+  background: transparent !important;
+}
+
+/* ── Session items ─────────────────────────────────────────────────────── */
+
+.session-active {
+  transition: background 0.2s ease;
+}
+.session-active:hover {
+  background: rgba(59, 130, 246, 0.15) !important;
+}
+
+.session-history:hover {
+  background: rgba(148, 163, 184, 0.08) !important;
+}
+
+/* ── SSE indicator ─────────────────────────────────────────────────────── */
+
+.sse-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.sse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.sse-dot.connected {
+  background: #22c55e;
+  animation: pulse-sse 2s infinite;
+}
+
+@keyframes pulse-sse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .dashboard-page {
+    padding: 16px;
+    margin: -16px;
+  }
+  .dashboard-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .metric-card .ant-progress-circle-wrap {
+    display: none;
+  }
+}

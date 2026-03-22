@@ -50,7 +50,7 @@ router.post('/', async (req: Request, res: Response) => {
       `INSERT INTO projects (name, description, owner_id)
        VALUES ($1, $2, $3)
        RETURNING *`,
-      [name, description || null, ownerId || '00000000-0000-0000-0000-000000000000']
+      [name, description || null, ownerId || null]
     );
 
     const project = result.rows[0];
